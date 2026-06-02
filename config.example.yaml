@@ -1,0 +1,48 @@
+# === Configuración de apiscan ===
+# Objetivo (entorno de PRE-PRODUCCIÓN). Solo APIs propias o autorizadas.
+base_url: "https://staging-api.tuempresa.com"
+spec_path: "openapi.json"
+
+# OBLIGATORIO: confirma que tienes autorización para escanear este objetivo.
+authorized: false
+
+# Hosts permitidos (si vacío, se usa el host de base_url). Salvaguarda de alcance.
+allowed_hosts:
+  - "staging-api.tuempresa.com"
+
+# Perfil de intensidad:
+#   safe       -> solo lectura / no intrusivo (TLS, cabeceras, CORS, auth anónima, errores)
+#   standard   -> + rate limit, métodos, JWT, BOLA/BFLA con 2 identidades, malformados
+#   aggressive -> + sondas de inyección, mass assignment, payloads grandes (escribe datos)
+profile: "standard"
+
+# No ejecutar operaciones destructivas reales (PUT/PATCH/DELETE con efecto).
+skip_destructive: true
+
+# Control de carga
+timeout: 15
+max_concurrency: 4
+rate_limit_rps: 10
+
+# Gate de CI/CD: severidad mínima que hace fallar el pipeline.
+# CRITICAL | HIGH | MEDIUM | LOW | NEVER
+fail_on: "HIGH"
+
+# Identidades para pruebas de control de acceso (BOLA/BFLA).
+# La primera es la principal; la segunda permite detectar acceso cruzado.
+# Usa ${VAR} para leer tokens de variables de entorno (no los pongas en claro).
+identities:
+  - name: "usuario_a"
+    headers:
+      Authorization: "Bearer ${TOKEN_USER_A}"
+    owned_ids:          # IDs de objetos que ESTE usuario posee, por parámetro de ruta
+      id: "1001"
+      orderId: "5001"
+  - name: "usuario_b"
+    headers:
+      Authorization: "Bearer ${TOKEN_USER_B}"
+
+# Integraciones externas opcionales (deben estar instaladas / en ejecución)
+zap_url: ""                 # p.ej. "http://localhost:8080" (ZAP en modo daemon)
+run_nuclei: false
+run_schemathesis: false

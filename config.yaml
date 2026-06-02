@@ -1,0 +1,46 @@
+# Configuración de apiscan para la API interna de compras
+# Importante: ejecutar desde un equipo con acceso a la red interna 172.16.x.x
+
+base_url: "http://172.16.7.31:8090"
+spec_path: "openapi.json"
+
+# Confirmas que tienes autorización para escanear esta API
+authorized: true
+
+# Restricción de alcance: solo este host
+allowed_hosts:
+  - "172.16.7.31"
+
+# Empieza por "safe" (no intrusivo). Si funciona, sube a "standard".
+# Solo usa "aggressive" si tienes un entorno desechable, porque escribe datos.
+profile: "safe"
+
+# No ejecutar mutaciones destructivas
+skip_destructive: true
+
+# Control de carga: empieza suave para no saturar el servidor
+timeout: 15
+max_concurrency: 2
+rate_limit_rps: 5
+
+# Umbral para fallar el gate (CRITICAL | HIGH | MEDIUM | LOW | NEVER)
+fail_on: "HIGH"
+
+# Identidades para pruebas de control de acceso (rellenar cuando tengas tokens).
+# Si tu API expone login en /api/compras/login/login, primero haz login a mano
+# y pega aquí el accessToken que devuelve.
+identities: []
+#  - name: "usuario_a"
+#    headers:
+#      Authorization: "Bearer ${TOKEN_USER_A}"
+#    owned_ids:
+#      # ejemplo: si /api/compras/contracts/{id} y el usuario A posee el contrato 42
+#      id: "42"
+#  - name: "usuario_b"
+#    headers:
+#      Authorization: "Bearer ${TOKEN_USER_B}"
+
+# Integraciones externas (déjalo así por ahora)
+zap_url: ""
+run_nuclei: false
+run_schemathesis: false

@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Informe de Seguridad de API — Demo Vuln API</title>
+<style>
+:root {
+  --ink:#13151a; --muted:#5b6270; --line:#e6e8ec; --bg:#f7f8fa;
+  --panel:#ffffff; --accent:#1a2740;
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink);
+  font-family:'Georgia','Times New Roman',serif; line-height:1.55; }
+.mono,code { font-family:'SFMono-Regular',Consolas,'Liberation Mono',monospace; }
+.sans { font-family:-apple-system,'Segoe UI',Helvetica,sans-serif; }
+
+header.report { background:var(--accent); color:#fff; padding:48px 56px 40px; }
+.kicker { font-family:-apple-system,'Segoe UI',sans-serif; text-transform:uppercase;
+  letter-spacing:.28em; font-size:11px; opacity:.65; margin:0 0 14px; }
+header.report h1 { margin:0; font-size:34px; font-weight:600; letter-spacing:-.01em; }
+header.report .target { font-family:'SFMono-Regular',Consolas,monospace; opacity:.8;
+  margin-top:10px; font-size:14px; }
+.meta-row { display:flex; gap:36px; margin-top:26px; flex-wrap:wrap;
+  font-family:-apple-system,'Segoe UI',sans-serif; }
+.meta-row div span { display:block; }
+.meta-k { font-size:10px; text-transform:uppercase; letter-spacing:.16em; opacity:.55; }
+.meta-v { font-size:15px; margin-top:3px; }
+
+.wrap { max-width:1080px; margin:-26px auto 60px; padding:0 24px; }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:4px;
+  padding:32px 36px; margin-bottom:24px; box-shadow:0 1px 2px rgba(20,30,60,.04); }
+.panel h2 { font-family:-apple-system,'Segoe UI',sans-serif; font-size:13px;
+  text-transform:uppercase; letter-spacing:.16em; color:var(--muted);
+  margin:0 0 22px; padding-bottom:12px; border-bottom:1px solid var(--line); }
+
+.exec { display:grid; grid-template-columns:200px 1fr; gap:40px; align-items:center; }
+.gauge { text-align:center; }
+.grade { font-family:-apple-system,'Segoe UI',sans-serif; font-size:84px; font-weight:700;
+  line-height:1; color:#b3001b; }
+.score { font-family:-apple-system,'Segoe UI',sans-serif; color:var(--muted);
+  font-size:13px; margin-top:6px; }
+.gate { display:inline-block; margin-top:14px; padding:6px 16px; border-radius:3px;
+  background:#b3001b; color:#fff; font-family:-apple-system,sans-serif;
+  font-size:12px; letter-spacing:.12em; text-transform:uppercase; }
+.metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+.metric { border:1px solid var(--line); border-radius:4px; padding:18px; text-align:center; }
+.metric-num { font-family:-apple-system,'Segoe UI',sans-serif; font-size:38px;
+  font-weight:700; line-height:1; }
+.metric-label { font-family:-apple-system,sans-serif; font-size:11px; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--muted); margin-top:8px; }
+
+.owasp-group { margin-bottom:30px; }
+.owasp-head { font-family:-apple-system,'Segoe UI',sans-serif; font-size:14px;
+  font-weight:600; color:var(--accent); margin:0 0 14px; padding:8px 12px;
+  background:#eef1f6; border-left:3px solid var(--accent); border-radius:0 3px 3px 0; }
+.finding { border:1px solid var(--line); border-left-width:4px; border-radius:4px;
+  padding:18px 22px; margin-bottom:14px; }
+.finding .f-top { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.badge { font-family:-apple-system,sans-serif; font-size:10px; font-weight:700;
+  letter-spacing:.1em; color:#fff; padding:3px 9px; border-radius:3px; }
+.f-title { font-size:18px; font-weight:600; margin:0; }
+.f-endpoint { font-family:'SFMono-Regular',Consolas,monospace; font-size:12px;
+  color:var(--muted); margin-left:auto; }
+.f-conf { font-family:-apple-system,sans-serif; font-size:10px; letter-spacing:.08em;
+  color:var(--muted); border:1px solid var(--line); padding:2px 7px; border-radius:3px; }
+.f-body { margin-top:12px; font-size:15px; }
+.f-evidence { font-family:'SFMono-Regular',Consolas,monospace; font-size:12.5px;
+  background:#f3f4f7; border:1px solid var(--line); border-radius:4px; padding:10px 12px;
+  margin:12px 0; color:#2a2f3a; word-break:break-word; }
+.f-fix { font-size:14px; }
+.f-fix b { font-family:-apple-system,sans-serif; font-size:11px; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--muted); display:block; margin-bottom:4px; }
+.f-ref { margin-top:10px; font-family:-apple-system,sans-serif; font-size:12px; }
+.f-ref a { color:#3a6ea5; }
+.passed-list { font-family:-apple-system,sans-serif; font-size:13.5px; columns:2; }
+.passed-list div { padding:4px 0; color:var(--muted); break-inside:avoid; }
+.passed-list .ok { color:#2e7d4f; font-weight:700; margin-right:8px; }
+.empty { color:var(--muted); font-style:italic; }
+footer { text-align:center; color:var(--muted); font-family:-apple-system,sans-serif;
+  font-size:12px; padding:24px; }
+.disclaimer { background:#fff8e6; border:1px solid #f0d98a; border-radius:4px;
+  padding:14px 18px; font-family:-apple-system,sans-serif; font-size:12.5px;
+  color:#6b5612; margin-top:20px; }
+</style></head>
+<body>
+<header class="report">
+  <p class="kicker">Informe de Evaluación de Seguridad · OWASP API Top 10 (2023)</p>
+  <h1>Demo Vuln API <span style="opacity:.5">v1.2.0</span></h1>
+  <div class="target">http://127.0.0.1:5099</div>
+  <div class="meta-row">
+    <div><span class="meta-k">Fecha</span><span class="meta-v">2026-06-01 21:59 UTC</span></div>
+    <div><span class="meta-k">Perfil</span><span class="meta-v">aggressive</span></div>
+    <div><span class="meta-k">Endpoints</span><span class="meta-v">4</span></div>
+    <div><span class="meta-k">Peticiones</span><span class="meta-v">57</span></div>
+    <div><span class="meta-k">Duración</span><span class="meta-v">0.6s</span></div>
+    <div><span class="meta-k">Motor</span><span class="meta-v">apiscan 1.0.0</span></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="panel">
+    <h2>Resumen ejecutivo</h2>
+    <div class="exec">
+      <div class="gauge">
+        <div class="grade">F</div>
+        <div class="score">Riesgo 100.0/100</div>
+        <div class="gate">Gate: RECHAZADO</div>
+      </div>
+      <div class="metrics"><div class="metric"><div class="metric-num" style="color:#b3001b">3</div><div class="metric-label">CRITICAL</div></div><div class="metric"><div class="metric-num" style="color:#e4572e">8</div><div class="metric-label">HIGH</div></div><div class="metric"><div class="metric-num" style="color:#f3a712">5</div><div class="metric-label">MEDIUM</div></div><div class="metric"><div class="metric-num" style="color:#3d8a5f">12</div><div class="metric-label">LOW</div></div></div>
+    </div>
+    <div class="disclaimer">Este informe se genera mediante pruebas dinámicas automatizadas
+    sobre un entorno de pre-producción autorizado. Los hallazgos marcados como
+    <em>Tentative</em> requieren verificación manual antes de considerarse confirmados.</div>
+  </section>
+
+  <section class="panel">
+    <h2>Hallazgos (28)</h2>
+    <div class="owasp-group"><p class="owasp-head">API1:2023 — Broken Object Level Authorization (BOLA/IDOR)</p>
+    <div class="finding" style="border-left-color:#b3001b">
+      <div class="f-top">
+        <span class="badge" style="background:#b3001b">CRITICAL</span>
+        <h3 class="f-title">Acceso a objeto de otro usuario (IDOR/BOLA)</h3>
+        <span class="f-conf">Confirmed</span>
+        <span class="f-endpoint">GET /users/{id}</span>
+      </div>
+      <div class="f-body">La identidad &#x27;usuario_b&#x27; accede a un objeto propiedad de &#x27;usuario_a&#x27;.</div>
+      <div class="f-evidence">usuario_a-&gt;200, usuario_b-&gt;200 sobre /users/1001</div>
+      <div class="f-fix"><b>Remediación</b>Verifica en cada petición que el objeto pertenece al sujeto autenticado (autorización a nivel de objeto), no solo que el token es válido.</div>
+      <div class="f-ref"><a href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/" target="_blank">referencia</a></div>
+    </div></div><div class="owasp-group"><p class="owasp-head">API2:2023 — Broken Authentication</p>
+    <div class="finding" style="border-left-color:#b3001b">
+      <div class="f-top">
+        <span class="badge" style="background:#b3001b">CRITICAL</span>
+        <h3 class="f-title">JWT con alg=none aceptado</h3>
+        <span class="f-conf">Confirmed</span>
+        <span class="f-endpoint">GET /users/{id}</span>
+      </div>
+      <div class="f-body">El servidor acepta un JWT manipulado (alg=none); la firma no se verifica correctamente.</div>
+      <div class="f-evidence">Token alg=none -&gt; 200 (baseline 200).</div>
+      <div class="f-fix"><b>Remediación</b>Verifica la firma con la clave del servidor y rechaza &#x27;alg=none&#x27;. Fija una allowlist de algoritmos (p.ej. RS256).</div>
+      <div class="f-ref"><a href="https://owasp.org/API-Security/editions/2023/en/0xa2-broken-authentication/" target="_blank">referencia</a></div>
+    </div>
+    <div class="finding" style="border-left-color:#b3001b">
+      <div class="f-top">
+        <span class="badge" style="background:#b3001b">CRITICAL</span>
+        <h3 class="f-title">JWT con firma inválida aceptado</h3>
+        <span class="f-conf">Confirmed</span>
+        <span class="f-endpoint">GET /users/{id}</span>
+      </div>
+      <div class="f-body">El servidor acepta un JWT manipulado (firma alterada); la firma no se verifica correctamente.</div>
+      <div class="f-evidence">Token firma alterada -&gt; 200 (baseline 200).</div>
+      <div class="f-fix"><b>Remediación</b>Verifica la firma con la clave del servidor y rechaza &#x27;alg=none&#x27;. Fija una allowlist de algoritmos (p.ej. RS256).</div>
+      <div class="f-ref"><a href="https://owasp.org/API-Security/editions/2023/en/0xa2-broken-authentication/" target="_blank">referencia</a></div>
+    </div>
+    <div class="finding" style="border-left-color:#e4572e">
+      <div class="f-top">
+        <span class="badge" style="background:#e4572e">HIGH</span>
+        <h3 class="f-title">Endpoint protegido accesible sin autenticación</h3>
+        <span class="f-conf">Firm</span>
+        <span class="f-endpoint">POST /orders</span>
+      </div>
+      <div class="f-body">El spec declara seguridad, pero responde sin credenciales.</div>
+      <div class="f-evidence">Sin Authorization -&gt; 201.</div>
+      <div class="f-fix"><b>Remediación</b>Aplica el middleware de autenticación a esta ruta y verifica el token en cada petición.</div>
+      <div class="f-ref"><a href="https://owasp.org/API-Security/editions/2023/en/0xa2-broken-authentication/" target="_blank">referencia</a></div>
+    </div></div><div class="owasp-group"><p class="owasp-head">API3:2023 — Broken Object Property Level Authorization</p>
+    <div class="finding" style="border-left-color:#e4572e">
+      <div class="f-top">
+        <span class="badge" style="background:#e4572e">HIGH</span>
+        <h3 class="f-title">Mass assignment: propiedades sensibles aceptadas</h3>
+        <span class="f-conf">Firm</span>
+        <span class="f-endpoint">POST /orders</span>
+      </div>
+      <div class="f-body">El servidor acepta y refleja propiedades privilegiadas no previstas (isAdmin, is_admin, admin, role, roles, is_superuser, verified, account_balance, permissions), permitiendo escalada de privilegios.</div>
+      <div class="f-evidence">Campos inyectados reflejados: [&#x27;isAdmin&#x27;, &#x27;is_admin&#x27;, &#x27;admin&#x27;, &#x27;role&#x27;, &#x27;roles&#x27;, &#x27;is_superuser&#x27;, &#x27;verified&#x27;, &#x27;account_balance&#x27;, &#x27;permissions&#x27;] (HTTP 201)</div>
+      <div class="f-fix"><b>Remediación</b>Usa allowlist explícita de campos editables por el cliente (DTOs); nunca vincules el cuerpo directamente al modelo de datos.</div>
+      <div class="f-ref"><a href="https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/" target="_blank">referencia</a></div>
+    </div></div><div class="owasp-group"><p class="owasp-head">API8:2023 — Security Misconfiguration</p>
+    <div class="finding" style="border-left-color:#e4572e">
+      <div class="f-top">
+        <span class="badge" style="background:#e4572e">HIGH</span>
+        <h3 class="f-title">La API no usa HTTPS</h3>
+        <span class="f-conf">Firm</span>
+        <span class="f-endpoint">http://127.0.0.1:5099</span>
+      </div>
+      <div class="f-body">El tráfico viaja sin cifrar.</div>
+      <div class="f-evidence">Esquema: http</div>
+      <div class="f-fix"><b>Remediación</b>Sirve la API exclusivamente sobre TLS y redirige HTTP-&gt;HTTPS.</div>
+      <div class="f-ref"><a href="https://owasp.org/API-Security/editions/2023/en/0xa8-security-misconfiguration/" target="_blank">referencia</a></div>
+    </div>
+    <div class="finding" style="border-left-color:#e4572e">
+      <div class="f-top">
+        <span class="badge" style="background:#e4572e">HIGH</span>
+        <h3 class="f-title">CORS refleja Origin con credenciales</h3>
+        <span class="f-conf">Confirmed</span>
+        <span class="f-endpoint">GET /health</span>
+      </div>
+      <div class="f-body">El servidor refleja cualquier Origin y permite credenciales: permite robo de datos autenticados entre sitios.</div>
+      <div class="f-evidence">ACAO: https://evil.example.com / ACAC: true</div>
+      <div class="f-fix"><b>Remediación</b>No reflejes el Origin; usa una allowlist y evita Allow-Credentials con Origin &#x27;*&#x27; o reflejado.</div>
+      
+    </div>
+    <div class="finding" style="border-left-color:#e4572e">
+      <div class="f-top">
+        <span class="badge" style="background:#e4572e">HIGH</span>
+        <h3 class="f-title">CORS refleja Origin con credenciales</h3>
+        <span class="f-conf">Confirmed</span>
+        <span class="f-endpoint">GET /search</span>
+      </div>
+      <div class="f-body">El servidor refleja cualquier Origin y permite credenciales: permite robo de datos autenticados entre sitios.</div>
+      <div class="f-evidence">ACAO: https://evil.example.com / ACAC: true</div>
+      <div class="f-fix"><b>Remediación</b>No reflejes el Origin; usa una allowlist y evita Allow-Credentials con Origin &#x27;*&#x27; o reflejado.</div>
+      
+    </div>
+    <div class="finding" style="border-left-color:#e4572e">
+      <div class="f-top">
+        <span class="badge" style="background:#e4572e">HIGH</span>
+        <h3 class="f-title">Posible inyección SQL (firma de error)</h3>
+        <span class="f-conf">Tentative</span>
+        <span class="f-endpoint">GET /search</span>
+      </div>
+      <div class="f-body">El parámetro &#x27;q&#x27; provoca un error de base de datos al inyectar metacaracteres; indica entrada sin parametrizar.</div>
+      <div class="f-evidence">Parámetro &#x27;q&#x27;, sonda &quot;&#x27;&quot;, firma: &#x27;you have an error in your sql syntax&#x27;</div>
+      <div class="f-fix"><b>Remediación</b>Usa consultas parametrizadas/ORM y valida/escapa la entrada. Verifica manualmente y confirma con una herramienta dedicada.</div>
+      <div class="f-ref"><a href="https://owasp.org/Top10/A03_2021-Injection/" target="_blank">referencia</a></div>
+    </div>
+    <div class="finding" style="border-left-color:#e4572e">
+      <div class="f-top">
+        <span class="badge" style="background:#e4572e">HIGH</span>
+        <h3 class="f-title">CORS refleja Origin con credenciales</h3>
+        <span class="f-conf">Confirmed</span>
+        <span class="f-endpoint">POST /orders</span>
+      </div>
+      <div class="f-body">El servidor refleja cualquier Origin y permite credenciales: permite robo de datos autenticados entre sitios.</div>
+      <div class="f-evidence">ACAO: https://evil.example.com / ACAC: true</div>
+      <div class="f-fix"><b>Remediación</b>No reflejes el Origin; usa una allowlist y evita Allow-Credentials con Origin &#x27;*&#x27; o reflejado.</div>
+      
+    </div>
+    <div class="finding" style="border-left-color:#e4572e">
+      <div class="f-top">
+        <span class="badge" style="background:#e4572e">HIGH</span>
+        <h3 class="f-title">CORS refleja Origin con credenciales</h3>
+        <span class="f-conf">Confirmed</span>
+        <span class="f-endpoint">GET /users/{id}</span>
+      </div>
+      <div class="f-body">El servidor refleja cualquier Origin y permite credenciales: permite robo de datos autenticados entre sitios.</div>
+      <div class="f-evidence">ACAO: https://evil.example.com / ACAC: true</div>
+      <div class="f-fix"><b>Remediación</b>No reflejes el Origin; usa una allowlist y evita Allow-Credentials con Origin &#x27;*&#x27; o reflejado.</div>
+      
+    </div>
+    <div class="finding" style="border-left-color:#f3a712">
+      <div class="f-top">
+        <span class="badge" style="background:#f3a712">MEDIUM</span>
+        <h3 class="f-title">HSTS ausente</h3>
+        <span class="f-conf">Firm</span>
+        <span class="f-endpoint">GET /health</span>
+      </div>
+      <div class="f-body">Falta la cabecera Strict-Transport-Security.</div>
+      <div class="f-evidence">Respuesta 200 sin Strict-Transport-Security.</div>
+      <div class="f-fix"><b>Remediación</b>Añade &#x27;Strict-Transport-Security: max-age=31536000; includeSubDomains&#x27;.</div>
+      
+    </div>
+    <div class="finding" style="border-left-color:#f3a712">
+      <div class="f-top">
+        <span class="badge" style="background:#f3a712">MEDIUM</span>
+        <h3 class="f-title">HSTS ausente</h3>
+        <span class="f-conf">Firm</span>
+        <span class="f-endpoint">GET /search</span>
+      </div>
+      <div class="f-body">Falta la cabecera Strict-Transport-Security.</div>
+      <div class="f-evidence">Respuesta 200 sin Strict-Transport-Security.</div>
+      <div class="f-fix"><b>Remediación</b>Añade &#x27;Strict-Transport-Security: max-age=31536000; includeSubDomains&#x27;.</div>
+      
+    </div>
+    <div class="finding" style="border-left-color:#f3a712">
+      <div class="f-top">
+        <span class="badge" style="background:#f3a712">MEDIUM</span>
+        <h3 class="f-title">HSTS ausente</h3>
+        <span class="f-conf">Firm</span>
+        <span class="f-endpoint">GET /users/{id}</span>
+      </div>
+      <div class="f-body">Falta la cabecera Strict-Transport-Security.</div>
+      <div class="f-evidence">Respuesta 404 sin Strict-Transport-Security.</div>
+      <div class="f-fix"><b>Remediación</b>Añade &#x27;Strict-Transport-Security: max-age=31536000; includeSubDomains&#x27;.</div>
+      
+    </div>
+    <div class="finding" style="border-left-color:#3d8a5f">
+      <div class="f-top">
+        <span class="badge" style="background:#3d8a5f">LOW</span>
+        <h3 class="f-title">CSP ausente</h3>
+        <span class="f-conf">Firm</span>
+        <span class="f-endpoint">GET /health</span>
+      </div>
+      <div class="f-body">Falta la cabecera Content-Security-Policy.</div>
+      <div class="f-evidence">Respuesta 200 sin Content-Security-Policy.</div>
+      <div class="f-fix"><b>Remediación</b>Define una Content-Security-Policy restrictiva.</div>
+      
+    </div>
+    <div class="finding" style="border-left-color:#3d8a5f">
+      <div class="f-top">
+        <span class="badge" style="background:#3d8a5f">LOW</span>
+        <h3 class="f-title">X-Content-Type-Options ausente</h3>
+        <span class="f-conf">Firm</span>
+        <span class="f-endpoint">GET /health</span>
+      </div>
+      <div class="f-body">Falta la cabecera X-Content-Type-Options.</div>
+      <div class="f-evidence">Respuesta 200 sin X-Content-Type-Options.</div>
+      <div class="f-fix"><b>Remediación</b>Añade &#x27;X-Content-Type-Options: nosniff&#x27;.</div>
+      
+    </div>
+    <div class="finding" style="border-left-color:#3d8a5f">
+      <div class="f-top">
+        <span class="badge" style="background:#3d8a5f">LOW</span>
+        <h3 class="f-title">X-Frame-Options ausente</h3>
+        <span class="f-conf">Firm</span>
+        <span class="f-endpoint">GET /health</span>
+      </div>
+      <div class="f-body">Falta la cabecera X-Frame-Options.</div>
+      <div class="f-evidence">Respuesta 200 sin X-Frame-Options.</div>
+      <div class="f-fix"><b>Remediación</b>Añade &#x27;X-Frame-Options: DENY&#x27; o usa CSP frame-ancestors.</div>
+      
+    </div>
+    <div class="finding" style="border-left-color:#3d8a5f">
+      <div class="f-top">
+        <span class="badge" style="background:#3d8a5f">LOW</span>
+        <h3 class="f-title">CSP ausente</h3>
+        <span class="f-conf">Firm</span>
+        <span class="f-endpoint">GET /search</span>
+      </div>
+      <div class="f-body">Falta la cabecera Content-Security-Policy.</div>
+      <div class="f-evidence">Respuesta 200 sin Content-Security-Policy.</div>
+      <div class="f-fix"><b>Remediación</b>Define una Content-Security-Policy restrictiva.</div>
+      
+    </div>
+    <div class="finding" style="border-left-color:#3d8a5f">
+      <div class="f-top">
+        <span class="badge" style="background:#3d8a5f">LOW</span>
+        <h3 class="f-title">X-Content-Type-Options ausente</h3>
+        <span class="f-conf">Firm</span>
+        <span class="f-endpoint">GET /search</span>
+      </div>
+      <div class="f-body">Falta la cabecera X-Content-Type-Options.</div>
+      <div class="f-evidence">Respuesta 200 sin X-Content-Type-Options.</div>
+      <div class="f-fix"><b>Remediación</b>Añade &#x27;X-Content-Type-Options: nosniff&#x27;.</div>
+      
+    </div>
+    <div class="finding" style="border-left-color:#3d8a5f">
+      <div class="f-top">
+        <span class="badge" style="background:#3d8a5f">LOW</span>
+        <h3 class="f-title">X-Frame-Options ausente</h3>
+        <span class="f-conf">Firm</span>
+        <span class="f-endpoint">GET /search</span>
+      </div>
+      <div class="f-body">Falta la cabecera X-Frame-Options.</div>
+      <div class="f-evidence">Respuesta 200 sin X-Frame-Options.</div>
+      <div class="f-fix"><b>Remediación</b>Añade &#x27;X-Frame-Options: DENY&#x27; o usa CSP frame-ancestors.</div>
+      
+    </div>
+    <div class="finding" style="border-left-color:#3d8a5f">
+      <div class="f-top">
+        <span class="badge" style="background:#3d8a5f">LOW</span>
+        <h3 class="f-title">CSP ausente</h3>
+        <span class="f-conf">Firm</span>
+        <span class="f-endpoint">GET /users/{id}</span>
+      </div>
+      <div class="f-body">Falta la cabecera Content-Security-Policy.</div>
+      <div class="f-evidence">Respuesta 404 sin Content-Security-Policy.</div>
+      <div class="f-fix"><b>Remediación</b>Define una Content-Security-Policy restrictiva.</div>
+      
+    </div>
+    <div class="finding" style="border-left-color:#3d8a5f">
+      <div class="f-top">
+        <span class="badge" style="background:#3d8a5f">LOW</span>
+        <h3 class="f-title">X-Content-Type-Options ausente</h3>
+        <span class="f-conf">Firm</span>
+        <span class="f-endpoint">GET /users/{id}</span>
+      </div>
+      <div class="f-body">Falta la cabecera X-Content-Type-Options.</div>
+      <div class="f-evidence">Respuesta 404 sin X-Content-Type-Options.</div>
+      <div class="f-fix"><b>Remediación</b>Añade &#x27;X-Content-Type-Options: nosniff&#x27;.</div>
+      
+    </div>
+    <div class="finding" style="border-left-color:#3d8a5f">
+      <div class="f-top">
+        <span class="badge" style="background:#3d8a5f">LOW</span>
+        <h3 class="f-title">X-Frame-Options ausente</h3>
+        <span class="f-conf">Firm</span>
+        <span class="f-endpoint">GET /users/{id}</span>
+      </div>
+      <div class="f-body">Falta la cabecera X-Frame-Options.</div>
+      <div class="f-evidence">Respuesta 404 sin X-Frame-Options.</div>
+      <div class="f-fix"><b>Remediación</b>Añade &#x27;X-Frame-Options: DENY&#x27; o usa CSP frame-ancestors.</div>
+      
+    </div></div><div class="owasp-group"><p class="owasp-head">API4:2023 — Unrestricted Resource Consumption</p>
+    <div class="finding" style="border-left-color:#f3a712">
+      <div class="f-top">
+        <span class="badge" style="background:#f3a712">MEDIUM</span>
+        <h3 class="f-title">Sin rate limiting detectable</h3>
+        <span class="f-conf">Firm</span>
+        <span class="f-endpoint">GET /users/{id}</span>
+      </div>
+      <div class="f-body">No se observa limitación de tasa; expone a fuerza bruta, scraping y denegación de servicio por consumo.</div>
+      <div class="f-evidence">30 peticiones rápidas sin 429; tampoco cabeceras RateLimit.</div>
+      <div class="f-fix"><b>Remediación</b>Implementa rate limiting por IP/usuario/clave y cabeceras RateLimit.</div>
+      <div class="f-ref"><a href="https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/" target="_blank">referencia</a></div>
+    </div>
+    <div class="finding" style="border-left-color:#f3a712">
+      <div class="f-top">
+        <span class="badge" style="background:#f3a712">MEDIUM</span>
+        <h3 class="f-title">Sin límite de tamaño de cuerpo</h3>
+        <span class="f-conf">Firm</span>
+        <span class="f-endpoint">POST /orders</span>
+      </div>
+      <div class="f-body">El servidor procesa cuerpos de ~1 MB sin rechazarlos (esperado 413).</div>
+      <div class="f-evidence">HTTP 201 en 0.03s</div>
+      <div class="f-fix"><b>Remediación</b>Define un límite máximo de tamaño de petición (413 Payload Too Large).</div>
+      
+    </div></div><div class="owasp-group"><p class="owasp-head">API9:2023 — Improper Inventory Management</p>
+    <div class="finding" style="border-left-color:#3d8a5f">
+      <div class="f-top">
+        <span class="badge" style="background:#3d8a5f">LOW</span>
+        <h3 class="f-title">Cabecera Server revela versión</h3>
+        <span class="f-conf">Firm</span>
+        <span class="f-endpoint">GET /health</span>
+      </div>
+      <div class="f-body">Exposición de software/versión.</div>
+      <div class="f-evidence">Server: Werkzeug/3.1.7 Python/3.12.3, Werkzeug/2.0.1 Python/3.11</div>
+      <div class="f-fix"><b>Remediación</b>Oculta o normaliza la cabecera Server.</div>
+      
+    </div>
+    <div class="finding" style="border-left-color:#3d8a5f">
+      <div class="f-top">
+        <span class="badge" style="background:#3d8a5f">LOW</span>
+        <h3 class="f-title">Cabecera Server revela versión</h3>
+        <span class="f-conf">Firm</span>
+        <span class="f-endpoint">GET /search</span>
+      </div>
+      <div class="f-body">Exposición de software/versión.</div>
+      <div class="f-evidence">Server: Werkzeug/3.1.7 Python/3.12.3, Werkzeug/2.0.1 Python/3.11</div>
+      <div class="f-fix"><b>Remediación</b>Oculta o normaliza la cabecera Server.</div>
+      
+    </div>
+    <div class="finding" style="border-left-color:#3d8a5f">
+      <div class="f-top">
+        <span class="badge" style="background:#3d8a5f">LOW</span>
+        <h3 class="f-title">Cabecera Server revela versión</h3>
+        <span class="f-conf">Firm</span>
+        <span class="f-endpoint">GET /users/{id}</span>
+      </div>
+      <div class="f-body">Exposición de software/versión.</div>
+      <div class="f-evidence">Server: Werkzeug/3.1.7 Python/3.12.3, Werkzeug/2.0.1 Python/3.11</div>
+      <div class="f-fix"><b>Remediación</b>Oculta o normaliza la cabecera Server.</div>
+      
+    </div></div>
+  </section>
+
+  <section class="panel">
+    <h2>Controles verificados correctamente (1)</h2>
+    <div class="passed-list"><div><span class="ok">✓</span>Rechaza acceso anónimo — <span class="mono">GET /users/{id}</span></div></div>
+  </section>
+</div>
+<footer>Generado por apiscan 1.0.0 · Uso exclusivo sobre sistemas propios o autorizados</footer>
+</body></html>
